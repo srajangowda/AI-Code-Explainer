@@ -2,13 +2,18 @@ import express from "express";
 import "dotenv/config";
 import OPENAI from "openai";
 import {GoogleGenAI} from '@google/genai';
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app=express();
 const PORT=process.env.PORT || 3000;
 
 //middleware
 app.use(express.json());
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public")));
 
 //creating openai client 
 const geminiai=new GoogleGenAI(
@@ -16,6 +21,11 @@ const geminiai=new GoogleGenAI(
         apiKey:process.env.GEMINI_API_KEY,
     }
 );
+
+// Serve index.html on root GET
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+});
 
 //Router
 
@@ -50,10 +60,16 @@ app.post(["/explain", "/api/index"],async(req,res)=>{
     }
 });
 
+// Fallback for non-API GET requests
+app.get("*", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
 if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
     app.listen(PORT,()=>{
         console.log(`Server is running on port ${PORT}`);
     });
 }
 
-export default app;
+export default app;
+
